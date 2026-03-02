@@ -3,6 +3,7 @@ package com.bibliotheque.backend.service;
 import com.bibliotheque.backend.entity.*;
 import com.bibliotheque.backend.repository.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
@@ -15,6 +16,9 @@ public class BorrowingService {
     private final BorrowingRepository borrowingRepository;
     private final BookRepository bookRepository;
     private final UserRepository userRepository;
+
+    @Value("${borrowing.duration.days:5}")
+    private int borrowingDurationDays;
 
     @Transactional
     public Borrowing borrow(Long userId, Long bookId) {
@@ -37,7 +41,9 @@ public class BorrowingService {
         Borrowing borrowing = new Borrowing();
         borrowing.setUser(user);
         borrowing.setBook(book);
-        borrowing.setBorrowedAt(LocalDateTime.now());
+        LocalDateTime now = LocalDateTime.now();
+        borrowing.setBorrowedAt(now);
+        borrowing.setDueAt(now.plusDays(borrowingDurationDays));
 
         return borrowingRepository.save(borrowing);
     }

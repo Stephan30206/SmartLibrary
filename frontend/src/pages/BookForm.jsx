@@ -2,12 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import api from '../api/axios';
 import { toast } from 'react-toastify';
-import { Pencil, PlusCircle, Book, User, Hash, Package, ArrowLeft, Save, XCircle } from 'lucide-react';
+import { Pencil, PlusCircle, Book, User, Hash, Package, ArrowLeft, Save, XCircle, AlertCircle } from 'lucide-react';
+import Modal from '../components/Modal';
 
 const BookForm = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const [form, setForm] = useState({ title: '', author: '', isbn: '', stock: 1 });
+    const [isLoading, setIsLoading] = useState(false);
+    const [errorModal, setErrorModal] = useState({ isOpen: false, title: '', message: '' });
     const isEdit = !!id;
 
     useEffect(() => {
@@ -16,8 +19,31 @@ const BookForm = () => {
         }
     }, [id, isEdit]);
 
+    const parseErrorMessage = (err) => {
+        const data = err.response?.data;
+
+        if (typeof data === 'string') {
+            if (data.includes('books_isbn_key') || data.includes('duplicate key')) {
+                return {
+                    title: 'ISBN déjà existant',
+                    message: `L'ISBN ${form.isbn} est déjà utilisé par un autre livre. Veuillez vérifier ou utiliser un ISBN unique.`
+                };
+            }
+            return {
+                title: 'Erreur lors de la sauvegarde',
+                message: data
+            };
+        }
+
+        return {
+            title: 'Erreur lors de la sauvegarde',
+            message: 'Une erreur est survenue. Veuillez réessayer.'
+        };
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
+        setIsLoading(true);
         try {
             if (isEdit) {
                 await api.put(`/books/${id}`, form);
@@ -29,16 +55,29 @@ const BookForm = () => {
             navigate('/books');
         } catch (err) {
             console.error('Erreur lors de la sauvegarde:', err.response?.status, err.response?.data);
-            toast.error(err.response?.data || 'Erreur lors de la sauvegarde.');
+            const errorInfo = parseErrorMessage(err);
+            setErrorModal({ isOpen: true, ...errorInfo });
+        } finally {
+            setIsLoading(false);
         }
     };
 
     return (
         <div className="form-page">
+            <Modal
+                isOpen={errorModal.isOpen}
+                title={errorModal.title}
+                message={errorModal.message}
+                onConfirm={() => setErrorModal({ isOpen: false, title: '', message: '' })}
+                onCancel={() => setErrorModal({ isOpen: false, title: '', message: '' })}
+                confirmText="Fermer"
+            />
+
             <header className="page-header">
-                <button 
-                    className="btn btn-secondary back-btn" 
+                <button
+                    className="btn btn-secondary back-btn"
                     onClick={() => navigate('/books')}
+                    disabled={isLoading}
                 >
                     <ArrowLeft size={18} />
                     Retour au catalogue
@@ -56,12 +95,13 @@ const BookForm = () => {
                             <Book size={16} />
                             Titre du livre
                         </label>
-                        <input 
-                            className="input-field" 
-                            placeholder="Entrez le titre..." 
+                        <input
+                            className="input-field"
+                            placeholder="Entrez le titre..."
                             required
-                            value={form.title} 
-                            onChange={e => setForm({...form, title: e.target.value})} 
+                            disabled={isLoading}
+                            value={form.title}
+                            onChange={e => setForm({...form, title: e.target.value})}
                         />
                     </div>
 
@@ -70,12 +110,13 @@ const BookForm = () => {
                             <User size={16} />
                             Auteur
                         </label>
-                        <input 
-                            className="input-field" 
-                            placeholder="Nom de l'auteur..." 
+                        <input
+                            className="input-field"
+                            placeholder="Nom de l'auteur..."
                             required
-                            value={form.author} 
-                            onChange={e => setForm({...form, author: e.target.value})} 
+                            disabled={isLoading}
+                            value={form.author}
+                            onChange={e => setForm({...form, author: e.target.value})}
                         />
                     </div>
 
@@ -85,12 +126,13 @@ const BookForm = () => {
                                 <Hash size={16} />
                                 ISBN
                             </label>
-                            <input 
-                                className="input-field" 
-                                placeholder="ISBN-13" 
+                            <input
+                                className="input-field"
+                                placeholder="ISBN-13"
                                 required
-                                value={form.isbn} 
-                                onChange={e => setForm({...form, isbn: e.target.value})} 
+                                disabled={isLoading}
+                                value={form.isbn}
+                                onChange={e => setForm({...form, isbn: e.target.value})}
                             />
                         </div>
 
@@ -99,26 +141,28 @@ const BookForm = () => {
                                 <Package size={16} />
                                 Stock initial
                             </label>
-                            <input 
-                                className="input-field" 
-                                type="number" 
-                                min="0" 
-                                placeholder="Quantité" 
+                            <input
+                                className="input-field"
+                                type="number"
+                                min="0"
+                                placeholder="Quantité"
                                 required
-                                value={form.stock} 
-                                onChange={e => setForm({...form, stock: parseInt(e.target.value)})} 
+                                disabled={isLoading}
+                                value={form.stock}
+                                onChange={e => setForm({...form, stock: parseInt(e.target.value)})}
                             />
                         </div>
                     </div>
 
                     <div className="form-actions">
-                        <button className="btn btn-primary" type="submit">
+                        <button className="btn btn-primary" type="submit" disabled={isLoading}>
                             <Save size={18} />
-                            {isEdit ? 'Enregistrer les modifications' : 'Ajouter à la bibliothèque'}
+                            {isLoading ? 'Enregistrement...' : (isEdit ? 'Enregistrer les modifications' : 'Ajouter à la bibliothèque')}
                         </button>
-                        <button 
-                            className="btn btn-secondary" 
+                        <button
+                            className="btn btn-secondary"
                             type="button"
+                            disabled={isLoading}
                             onClick={() => navigate('/books')}
                         >
                             <XCircle size={18} />

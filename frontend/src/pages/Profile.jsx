@@ -6,7 +6,7 @@ import { User, Shield, Calendar, Mail, LogOut, BookOpen, Clock, Users, BarChart3
 
 const Profile = () => {
     const { user, logout } = useAuth();
-    const navigate = useNavigate();
+    useNavigate();
     const [stats, setStats] = useState(null);
     const [loading, setLoading] = useState(true);
 
@@ -62,7 +62,7 @@ const Profile = () => {
                     <div className="stats-grid">
                         <div className="stat-card card">
                             <div className="stat-header">
-                                <Package size={24} className="stat-icon" />
+                                <Package size={30} className="stat-icon" />
                                 <span className="stat-label">Livres</span>
                             </div>
                             <p className="stat-value">{stats?.totalBooks || 0}</p>
@@ -71,7 +71,7 @@ const Profile = () => {
 
                         <div className="stat-card card">
                             <div className="stat-header">
-                                <Users size={24} className="stat-icon" />
+                                <Users size={30} className="stat-icon" />
                                 <span className="stat-label">Utilisateurs</span>
                             </div>
                             <p className="stat-value">{stats?.totalUsers || 0}</p>
@@ -80,7 +80,7 @@ const Profile = () => {
 
                         <div className="stat-card card">
                             <div className="stat-header">
-                                <TrendingUp size={24} className="stat-icon" />
+                                <TrendingUp size={30} className="stat-icon" />
                                 <span className="stat-label">Emprunts Actifs</span>
                             </div>
                             <p className="stat-value">{stats?.activeBorrowings || 0}</p>
@@ -89,7 +89,7 @@ const Profile = () => {
 
                         <div className="stat-card card">
                             <div className="stat-header">
-                                <BarChart3 size={24} className="stat-icon" />
+                                <BarChart3 size={30} className="stat-icon" />
                                 <span className="stat-label">Total Emprunts</span>
                             </div>
                             <p className="stat-value">{stats?.totalBorrowings || 0}</p>
@@ -172,13 +172,13 @@ const Profile = () => {
 
                         <div className="profile-summary">
                             <div className="summary-card card">
-                                <BookOpen size={24} className="summary-icon blue" />
+                                <BookOpen size={34} className="summary-icon blue" />
                                 <h3 className="summary-title">Livres Empruntés</h3>
                                 <p className="summary-desc">Consultez l'historique complet de vos lectures.</p>
                                 <a href="/borrowings" className="summary-link">Voir mes emprunts →</a>
                             </div>
                             <div className="summary-card card">
-                                <Clock size={24} className="summary-icon green" />
+                                <Clock size={34} className="summary-icon green" />
                                 <h3 className="summary-title">Emprunts en cours</h3>
                                 <p className="summary-desc">Vérifiez les dates de retour de vos livres.</p>
                                 <a href="/borrowings" className="summary-link">Vérifier →</a>

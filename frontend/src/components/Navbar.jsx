@@ -1,12 +1,32 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Library, BookOpen, ClipboardList, BarChart3, LogOut, LogIn, UserPlus, PlusCircle, Users, User } from 'lucide-react';
+import api from '../api/axios';
+import { Library, BookOpen, ClipboardList, Bell, BarChart3, LogOut, LogIn, UserPlus, PlusCircle, Users, User } from 'lucide-react';
 
 const Navbar = () => {
     const { user, logout } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
+    const [unreadCount, setUnreadCount] = useState(0);
+
+    useEffect(() => {
+        if (user && user.role === 'USER') {
+            const fetchUnreadCount = async () => {
+                try {
+                    const res = await api.get('/notifications/unread');
+                    setUnreadCount(res.data.length);
+                } catch (err) {
+                    // Silently fail if no notifications endpoint
+                }
+            };
+            fetchUnreadCount();
+
+            // Refresh every 30 seconds
+            const interval = setInterval(fetchUnreadCount, 30000);
+            return () => clearInterval(interval);
+        }
+    }, [user]);
 
     const handleLogout = () => {
         logout();
@@ -20,7 +40,7 @@ const Navbar = () => {
             <div className="navbar-container">
                 <Link to="/books" className="navbar-logo">
                     <Library className="icon" size={24} />
-                    <span>BiblioTech</span>
+                    <span>SmartLibrary</span>
                 </Link>
 
                 <div className="navbar-links">
@@ -33,15 +53,29 @@ const Navbar = () => {
                                 <BookOpen size={18} />
                                 <span>Catalogue</span>
                             </Link>
-                            <Link 
-                                to="/borrowings" 
+                            <Link
+                                to="/borrowings"
                                 className={`nav-link ${isActive('/borrowings') ? 'active' : ''}`}
                             >
                                 <ClipboardList size={18} />
                                 <span>{user.role === 'ADMIN' ? 'Flux Emprunts' : 'Mes Emprunts'}</span>
                             </Link>
-                            <Link 
-                                to="/stats" 
+                            {user.role === 'USER' && (
+                                <Link
+                                    to="/notifications"
+                                    className={`nav-link notifications-link ${isActive('/notifications') ? 'active' : ''}`}
+                                >
+                                    <div className="notification-badge-container">
+                                        <Bell size={18} />
+                                        {unreadCount > 0 && (
+                                            <span className="notification-badge">{unreadCount}</span>
+                                        )}
+                                    </div>
+                                    <span>Notifications</span>
+                                </Link>
+                            )}
+                            <Link
+                                to="/stats"
                                 className={`nav-link ${isActive('/stats') ? 'active' : ''}`}
                             >
                                 <BarChart3 size={18} />
@@ -159,6 +193,27 @@ const Navbar = () => {
                 .nav-link.active {
                     color: white;
                     background: #334155;
+                }
+                .notification-badge-container {
+                    position: relative;
+                    display: flex;
+                    align-items: center;
+                }
+                .notification-badge {
+                    position: absolute;
+                    top: -8px;
+                    right: -8px;
+                    background: #ef4444;
+                    color: white;
+                    border-radius: 50%;
+                    width: 20px;
+                    height: 20px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-size: 0.65rem;
+                    font-weight: 700;
+                    border: 2px solid #1e293b;
                 }
                 .navbar-user {
                     display: flex;

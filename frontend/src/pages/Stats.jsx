@@ -117,7 +117,7 @@ const Stats = () => {
                                 <div key={index} className="list-item">
                                     <div className="item-rank">{index + 1}</div>
                                     <div className="item-details">
-                                        <span className="item-name">{user.username}</span>
+                                        <span className="item-name">{user?.username || 'Utilisateur inconnu'}</span>
                                         <span className="item-meta">{user.count} livres empruntés</span>
                                     </div>
                                     {index === 0 && <Award size={18} className="gold-medal" />}
@@ -157,7 +157,7 @@ const Stats = () => {
                                             <td>
                                                 <div className="user-cell">
                                                     <User size={16} />
-                                                    <span>{b.user.username}</span>
+                                                    <span>{b.user?.username || 'Utilisateur inconnu'}</span>
                                                 </div>
                                             </td>
                                             <td>{new Date(b.borrowedAt).toLocaleDateString()}</td>

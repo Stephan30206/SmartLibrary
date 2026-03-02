@@ -4,6 +4,7 @@ import com.bibliotheque.backend.entity.Borrowing;
 import com.bibliotheque.backend.repository.BorrowingRepository;
 import com.bibliotheque.backend.repository.UserRepository;
 import com.bibliotheque.backend.service.BorrowingService;
+import com.bibliotheque.backend.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -21,6 +22,7 @@ public class BorrowingController {
     private final BorrowingService borrowingService;
     private final UserRepository userRepository;
     private final BorrowingRepository borrowingRepository;
+    private final NotificationService notificationService;
 
     @GetMapping("/my")
     public List<Borrowing> myBorrowings(Authentication auth) {
@@ -78,5 +80,18 @@ public class BorrowingController {
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public List<Borrowing> getActive() {
         return borrowingRepository.findByReturnedAtIsNull();
+    }
+
+    @PostMapping("/{borrowingId}/send-return-notification")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public ResponseEntity<?> sendReturnNotification(@PathVariable Long borrowingId) {
+        try {
+            Borrowing borrowing = borrowingRepository.findById(borrowingId)
+                    .orElseThrow(() -> new RuntimeException("Emprunt non trouvé"));
+            notificationService.createReturnNotification(borrowing.getUser(), borrowing);
+            return ResponseEntity.ok(Map.of("message", "Notification envoyée à l'utilisateur"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
     }
 }

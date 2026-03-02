@@ -36,6 +36,28 @@ const Borrowings = () => {
         }
     };
 
+    const sendReturnNotification = async (borrowingId) => {
+        try {
+            await api.post(`/borrowings/${borrowingId}/send-return-notification`);
+            toast.success('Notification envoyée à l\'utilisateur !');
+            fetchBorrowings();
+        } catch (err) {
+            toast.error(err.response?.data?.error || 'Erreur lors de l\'envoi de la notification.');
+        }
+    };
+
+    const isOverdue = (dueAt) => {
+        return new Date(dueAt) < new Date();
+    };
+
+    const getDaysUntilDue = (dueAt) => {
+        const today = new Date();
+        const dueDate = new Date(dueAt);
+        const diffTime = dueDate - today;
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        return diffDays;
+    };
+
     if (isLoading) return <div className="loading-state">Chargement des emprunts...</div>;
 
     const active = borrowings.filter(b => !b.returnedAt);
@@ -70,6 +92,8 @@ const Borrowings = () => {
                                     <th>Livre</th>
                                     {user.role === 'ADMIN' && <th>Emprunteur</th>}
                                     <th>Date d'emprunt</th>
+                                    <th>Date limite</th>
+                                    <th>Statut</th>
                                     <th>Action</th>
                                 </tr>
                             </thead>
@@ -89,7 +113,7 @@ const Borrowings = () => {
                                             <td>
                                                 <div className="user-cell">
                                                     <User size={14} />
-                                                    {b.user.username}
+                                                    {b.user?.username || 'Utilisateur inconnu'}
                                                 </div>
                                             </td>
                                         )}
@@ -100,13 +124,49 @@ const Borrowings = () => {
                                             </div>
                                         </td>
                                         <td>
-                                            <button 
-                                                className={`btn-action ${user.role === 'ADMIN' ? 'admin-btn' : 'student-btn'}`}
-                                                onClick={() => handleReturn(b.book.id, b.id)}
-                                            >
-                                                <RotateCcw size={14} />
-                                                {user.role === 'ADMIN' ? 'Valider Retour' : 'Retourner'}
-                                            </button>
+                                            <div className="date-cell">
+                                                <Calendar size={14} />
+                                                <span className={isOverdue(b.dueAt) ? 'overdue-date' : ''}>
+                                                    {new Date(b.dueAt).toLocaleDateString()}
+                                                </span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            {isOverdue(b.dueAt) ? (
+                                                <span className="status-badge danger">
+                                                    <AlertCircle size={14} />
+                                                    En retard
+                                                </span>
+                                            ) : getDaysUntilDue(b.dueAt) <= 2 ? (
+                                                <span className="status-badge warning">
+                                                    <Clock size={14} />
+                                                    Urgent ({getDaysUntilDue(b.dueAt)} j)
+                                                </span>
+                                            ) : (
+                                                <span className="status-badge info">
+                                                    <Clock size={14} />
+                                                    ({getDaysUntilDue(b.dueAt)} j restants)
+                                                </span>
+                                            )}
+                                        </td>
+                                        <td>
+                                            {user.role === 'ADMIN' ? (
+                                                <button
+                                                    className="btn-action admin-btn"
+                                                    onClick={() => sendReturnNotification(b.id)}
+                                                >
+                                                    <RotateCcw size={14} />
+                                                    Envoyer Notification
+                                                </button>
+                                            ) : (
+                                                <button
+                                                    className="btn-action student-btn"
+                                                    onClick={() => handleReturn(b.book.id, b.id)}
+                                                >
+                                                    <RotateCcw size={14} />
+                                                    Retourner
+                                                </button>
+                                            )}
                                         </td>
                                     </tr>
                                 ))}
@@ -151,7 +211,7 @@ const Borrowings = () => {
                                             <td>
                                                 <div className="user-cell">
                                                     <User size={14} />
-                                                    {b.user.username}
+                                                    {b.user?.username || 'Utilisateur inconnu'}
                                                 </div>
                                             </td>
                                         )}
@@ -306,6 +366,22 @@ const Borrowings = () => {
                 .status-badge.success {
                     background: #f0fdf4;
                     color: #22c55e;
+                }
+                .status-badge.danger {
+                    background: #fef2f2;
+                    color: #ef4444;
+                }
+                .status-badge.warning {
+                    background: #fffbeb;
+                    color: #f59e0b;
+                }
+                .status-badge.info {
+                    background: #f0f9ff;
+                    color: #0284c7;
+                }
+                .overdue-date {
+                    color: #ef4444;
+                    font-weight: 600;
                 }
                 .empty-state {
                     display: flex;

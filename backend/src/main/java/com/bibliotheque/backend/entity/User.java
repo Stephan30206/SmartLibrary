@@ -3,6 +3,8 @@ package com.bibliotheque.backend.entity;
 import jakarta.persistence.*;
 import lombok.*;
 import java.time.LocalDateTime;
+import java.util.List;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Entity
 @Table(name = "users")
@@ -23,6 +25,7 @@ public class User {
     private String email;
 
     @Column(name = "password_hash", nullable = false)
+    @JsonIgnore
     private String passwordHash;
 
     @Column(nullable = false, length = 10)
@@ -30,6 +33,11 @@ public class User {
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    // 🔥 Important pour éviter la boucle infinie
+    @OneToMany(mappedBy = "user")
+    @JsonIgnore
+    private List<Borrowing> borrowings;
 
     @PrePersist
     protected void onCreate() {
